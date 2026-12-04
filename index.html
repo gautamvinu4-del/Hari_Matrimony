@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hari Matrimony</title>
+<style>
+  body{font-family:system-ui,Arial,sans-serif;max-width:760px;margin:0 auto;padding:16px;color:#222;line-height:1.4}
+  h1{font-size:1.5rem} h2{font-size:1.15rem;margin-top:1.5rem;border-bottom:1px solid #ddd;padding-bottom:4px}
+  label{display:block;margin:8px 0 2px;font-size:.92rem}
+  input,select,textarea,button{font:inherit;padding:6px;width:100%;box-sizing:border-box}
+  .row{display:grid;grid-template-columns:1fr 150px;gap:8px;align-items:end}
+  button{background:#7a3e00;color:#fff;border:0;border-radius:4px;padding:8px;cursor:pointer;margin-top:10px}
+  button.secondary{background:#555}
+  .box{border:1px solid #ddd;border-radius:6px;padding:10px;margin:10px 0}
+  .muted{color:#666;font-size:.88rem}
+  .card{border:1px solid #ddd;border-radius:6px;padding:10px;margin:8px 0}
+  .hidden{display:none}
+  .check{display:flex;gap:8px;align-items:flex-start;margin:6px 0}
+  .check input{width:auto;margin-top:4px}
+  #msg{margin:10px 0;color:#a00}
+  img.thumb{width:110px;height:110px;object-fit:cover;border-radius:4px;margin:4px}
+</style>
+</head>
+<body>
+<h1>Hari Matrimony</h1>
+<p class="muted">Donation-based matrimony for families who share a religious practice. Records are kept to keep the community trustworthy and can help clear things up if a question arises.</p>
+<div id="msg"></div>
+
+<!-- Sign-in -->
+<section id="auth" class="box">
+  <h2>Sign in or sign up</h2>
+  <label>Email</label>
+  <input id="email" type="email" autocomplete="email">
+  <button onclick="sendCode()">Send me a 6-digit code</button>
+  <div id="codeArea" class="hidden">
+    <label>Code from your email</label>
+    <input id="code" inputmode="numeric" maxlength="6">
+    <button onclick="verifyCode()">Sign in</button>
+  </div>
+</section>
+
+<!-- Signup consents (shown for new accounts) -->
+<section id="consents" class="box hidden">
+  <h2>Before you create your profile</h2>
+  <label class="check"><input type="checkbox" id="c_terms"> I accept the terms of use.</label>
+  <label class="check"><input type="checkbox" id="c_sharing"> I agree that the sections I mark as members-visible may be shown to other members.</label>
+  <label class="check"><input type="checkbox" id="c_religion"> I agree that my religious practice details may be stored for matching.</label>
+  <label class="check"><input type="checkbox" id="c_dispute"> I agree that my records may be kept for dispute handling.</label>
+  <label class="check"><input type="checkbox" id="c_archive"> I want a paid yearly archive later (optional).</label>
+  <label class="check"><input type="checkbox" id="c_marketing"> I agree to occasional community news (optional).</label>
+  <button onclick="saveConsents()">Continue</button>
+</section>
+
+<!-- Profile -->
+<section id="profileSection" class="hidden">
+  <h2>My profile</h2>
+  <div class="row">
+    <div><label>Display name</label><input id="display_name"></div>
+    <div><label>Birth year</label><input id="birth_year" type="number"></div>
+  </div>
+  <label>I am</label>
+  <select id="gender"><option value="">Choose</option><option value="bride">Bride</option><option value="groom">Groom</option></select>
+  <label>Country</label><input id="country">
+  <label>City</label><input id="city">
+  <label>Tradition</label><input id="tradition" placeholder="e.g. Vaishnava / ISKCON">
+  <label>Diet</label><select id="diet"><option value="">Choose</option><option>Strict vegetarian</option><option>Vegetarian</option><option>Other</option></select>
+  <label>Alcohol</label><select id="alcohol"><option value="">Choose</option><option>Never</option><option>Occasionally</option><option>Regularly</option></select>
+  <label>Education</label><input id="education">
+  <label>Occupation</label><input id="occupation">
+  <label>Marital status</label><select id="marital_status"><option value="">Choose</option><option>Never married</option><option>Divorced</option><option>Widowed</option></select>
+  <label class="check"><input type="checkbox" id="open_to_anywhere"> Open to a spouse from another country who shares the tradition</label>
+
+  <h2>Our practice and expectations</h2>
+  <p class="muted">Same questions for bride and groom side. Each answer has its own privacy setting.</p>
+  <div id="practiceFields"></div>
+
+  <h2>Photos (up to 20)</h2>
+  <p class="muted">Personal photos, plus optional photos of the family home temple and a regular city or neighbourhood temple. An endorsement on letterhead is optional.</p>
+  <label>Kind of photo</label>
+  <select id="photoKind"><option value="personal">Personal</option><option value="home_temple">Home temple</option><option value="city_temple">City temple</option><option value="endorsement">Endorsement letter</option></select>
+  <input id="photoFile" type="file" accept="image/*" multiple>
+  <button class="secondary" onclick="uploadPhotos()">Upload</button>
+  <div id="photos"></div>
+
+  <button onclick="saveProfile()">Save profile</button>
+</section>
+
+<!-- Search -->
+<section id="searchSection" class="hidden">
+  <h2>Search members</h2>
+  <div class="row">
+    <div><label>Gender</label><select id="s_gender"><option value="">Any</option><option value="bride">Bride</option><option value="groom">Groom</option></select></div>
+    <div><label>Min birth year</label><input id="s_min" type="number"></div>
+  </div>
+  <label>Tradition</label><input id="s_tradition">
+  <label>Diet</label><select id="s_diet"><option value="">Any</option><option>Strict vegetarian</option><option>Vegetarian</option><option>Other</option></select>
+  <label>Alcohol</label><select id="s_alcohol"><option value="">Any</option><option>Never</option><option>Occasionally</option><option>Regularly</option></select>
+  <label>Country</label><input id="s_country">
+  <p class="muted">Searching by country also shows members who are open to anywhere.</p>
+  <button onclick="search()">Search</button>
+  <div id="results"></div>
+</section>
+
+<script type="module">
+import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+const sb = createClient('https://gbmvadtgpvsjljeaxqhu.supabase.co', 'sb_publishable_9elLoTNUnfcf1SXT-DYjYQ_8Esxbpau');
+const PRACTICE = [
+  ['diet_practice','How do you keep your diet and daily practice?'],
+  ['temple_life','How often do you attend temple or community events?'],
+  ['family_expectations','What are your expectations of family life and roles?'],
+  ['partner_expectations','What do you hope for in a partner\'s practice?'],
+  ['relocation','Are you willing to relocate, and where?']
+];
+const PRIV = ['members','private'];
+let user = null, me = null, sections = {}, privacy = {}, photoRows = [];
+const $ = id => document.getElementById(id);
+const msg = t => $('msg').textContent = t;
+
+function renderPractice(){
+  $('practiceFields').innerHTML = PRACTICE.map(([k,q]) => `
+    <div class="box">
+      <label>${q}</label>
+      <textarea id="p_${k}" rows="3">${sections[k]||''}</textarea>
+      <label class="muted">Who can see this?</label>
+      <select id="v_${k}">${PRIV.map(v=>`<option value="${v}" ${(privacy[k]||'members')===v?'selected':''}>${v==='members'?'Members':'Only me'}</option>`).join('')}</select>
+    </div>`).join('');
+}
+
+async function sendCode(){
+  const { error } = await sb.auth.signInWithOtp({ email: $('email').value, options:{ shouldCreateUser:true } });
+  msg(error ? error.message : 'Code sent. Check your email.');
+  if(!error) $('codeArea').classList.remove('hidden');
+}
+async function verifyCode(){
+  const { data, error } = await sb.auth.verifyOtp({ email: $('email').value, token: $('code').value, type:'email' });
+  if(error) return msg(error.message);
+  user = data.user; await afterLogin();
+}
+async function afterLogin(){
+  const { data } = await sb.from('profiles').select('*').eq('id', user.id).maybeSingle();
+  me = data; if(me){ sections = me.sections||{}; privacy = me.privacy||{}; }
+  $('auth').classList.add('hidden');
+  if(!me){ $('consents').classList.remove('hidden'); } else { showProfile(); }
+}
+async function saveConsents(){
+  const map = {terms:'c_terms',sharing:'c_sharing',religion:'c_religion',dispute_records:'c_dispute',archive:'c_archive',marketing:'c_marketing'};
+  const rows = Object.entries(map).map(([t,id]) => ({ user_id:user.id, consent_type:t, granted:$(id).checked }));
+  if(!$('c_terms').checked || !$('c_sharing').checked || !$('c_religion').checked) return msg('Please accept the required consents: terms, sharing and religion.');
+  const { error } = await sb.from('consents').insert(rows);
+  if(error) return msg(error.message);
+  $('consents').classList.add('hidden'); showProfile();
+}
+function showProfile(){
+  $('profileSection').classList.remove('hidden'); $('searchSection').classList.remove('hidden');
+  renderPractice(); fill(); loadPhotos();
+}
+function fill(){
+  const m = me||{};
+  ['display_name','birth_year','gender','country','city','tradition','diet','alcohol','education','occupation','marital_status'].forEach(k=>{ if($(k)) $(k).value = m[k]??''; });
+  $('open_to_anywhere').checked = !!m.open_to_anywhere;
+}
+async function saveProfile(){
+  const payload = {
+    id:user.id,
+    display_name:$('display_name').value.trim(), birth_year:+$('birth_year').value,
+    gender:$('gender').value, country:$('country').value.trim(), city:$('city').value.trim(),
+    tradition:$('tradition').value, diet:$('diet').value, alcohol:$('alcohol').value,
+    education:$('education').value, occupation:$('occupation').value, marital_status:$('marital_status').value,
+    open_to_anywhere:$('open_to_anywhere').checked,
+    sections: Object.fromEntries(PRACTICE.map(([k])=>[k,$('p_'+k).value])),
+    privacy: Object.fromEntries(PRACTICE.map(([k])=>[k,$('v_'+k).value])),
+    updated_at:new Date().toISOString()
+  };
+  if(!payload.display_name || !payload.gender || !payload.country || !payload.city || !payload.birth_year) return msg('Please fill name, birth year, gender, country and city.');
+  const { data, error } = await sb.from('profiles').upsert(payload).select().single();
+  if(error) return msg(error.message);
+  me = data; msg('Profile saved.');
+}
+async function uploadPhotos(){
+  const files = [...$('photoFile').files];
+  const count = photoRows.length;
+  if(count + files.length > 20) return msg('Maximum 20 photos per profile.');
+  for(const f of files){
+    const path = `${user.id}/${crypto.randomUUID()}-${f.name.replace(/[^a-zA-Z0-9._-]/g,'_')}`;
+    const { error: upErr } = await sb.storage.from('profile-photos').upload(path, f);
+    if(upErr) return msg(upErr.message);
+    await sb.from('photos').insert({ profile_id:user.id, kind:$('photoKind').value, storage_path:path, position:photoRows.length });
+    photoRows.push(path);
+  }
+  $('photoFile').value=''; loadPhotos(); msg('Photos uploaded.');
+}
+async function loadPhotos(){
+  const { data } = await sb.from('photos').select('*').eq('profile_id', user.id).order('position');
+  photoRows = (data||[]).map(r=>r.storage_path);
+  const out = [];
+  for(const r of data||[]){
+    const { data: s } = await sb.storage.from('profile-photos').createSignedUrl(r.storage_path, 3600);
+    out.push(`<img class="thumb" src="${s?.signedUrl||''}" alt="${r.kind}" title="${r.kind}">`);
+  }
+  $('photos').innerHTML = out.join('');
+}
+async function search(){
+  const p = {
+    p_gender:$('s_gender').value||null, p_tradition:$('s_tradition').value||null, p_diet:$('s_diet').value||null,
+    p_alcohol:$('s_alcohol').value||null, p_country:$('s_country').value||null,
+    p_min_birth_year:$('s_min').value?+$('s_min').value:null
+  };
+  const { data, error } = await sb.rpc('search_profiles', p);
+  if(error) return msg(error.message);
+  $('results').innerHTML = (data.length? data : []).map(r=>`
+    <div class="card"><strong>${r.display_name}</strong> (${r.gender}, born ${r.birth_year})<br>
+    ${r.city}, ${r.country} · ${r.tradition||''} · ${r.diet||''} · ${r.education||''}
+    ${r.open_to_anywhere?'<br><span class="muted">Open to a spouse from another country</span>':''}</div>`).join('')
+    || '<p class="muted">No matches.</p>';
+}
+const { data: s0 } = await sb.auth.getSession();
+if(s0.session){ user = s0.session.user; await afterLogin(); }
+window.sendCode=sendCode; window.verifyCode=verifyCode; window.saveConsents=saveConsents;
+window.saveProfile=saveProfile; window.uploadPhotos=uploadPhotos; window.search=search;
+</script>
+</body>
+</html>
