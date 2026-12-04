@@ -70,6 +70,9 @@
   <label>Occupation</label><input id="occupation">
   <label>Marital status</label><select id="marital_status"><option value="">Choose</option><option>Never married</option><option>Divorced</option><option>Widowed</option></select>
   <label class="check"><input type="checkbox" id="open_to_anywhere"> Open to a spouse from another country who shares the tradition</label>
+  <label>Number of children</label>
+  <input id="children_count" type="number" min="0" max="10" value="0">
+  <div id="childrenAges"></div>
 
   <h2>Our practice and expectations</h2>
   <p class="muted">Same questions for bride and groom side. Each answer has its own privacy setting.</p>
@@ -79,11 +82,14 @@
   <p class="muted">Personal photos, plus optional photos of the family home temple and a regular city or neighbourhood temple. An endorsement on letterhead is optional.</p>
   <label>Kind of photo</label>
   <select id="photoKind"><option value="personal">Personal</option><option value="home_temple">Home temple</option><option value="city_temple">City temple</option><option value="endorsement">Endorsement letter</option></select>
+  <label>Who can see these photos?</label>
+  <select id="photoVis"><option value="members">Members</option><option value="private">Only me</option></select>
   <input id="photoFile" type="file" accept="image/*" multiple>
   <button class="secondary" onclick="uploadPhotos()">Upload</button>
-  <div id="photos"></div>
+  <p class="muted" id="photoCount">0 of 20 photos uploaded</p>
+  <div id="photos" style="max-height:200px;overflow-y:auto;border:1px solid #ddd;border-radius:6px;padding:6px"></div>
 
-  <button onclick="saveProfile()">Save profile</button>
+  <button onclick="saveProfile()">Save profile</button> <span id="saveStatus" class="muted"></span>
 </section>
 
 <!-- Search -->
@@ -106,11 +112,11 @@
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
 const sb = createClient('https://gbmvadtgpvsjljeaxqhu.supabase.co', 'sb_publishable_9elLoTNUnfcf1SXT-DYjYQ_8Esxbpau');
 const PRACTICE = [
-  ['diet_practice','How do you keep your diet and daily practice?'],
-  ['temple_life','How often do you attend temple or community events?'],
-  ['family_expectations','What are your expectations of family life and roles?'],
-  ['partner_expectations','What do you hope for in a partner\'s practice?'],
-  ['relocation','Are you willing to relocate, and where?']
+  ['diet_practice','How do you keep your diet and daily practice?','e.g. Vegetarian, no onion or garlic, daily home worship and prayers'],
+  ['temple_life','How often do you attend temple or community events?','e.g. Weekly Sunday program, festivals, monthly seva'],
+  ['family_expectations','What are your expectations of family life and roles?','e.g. Joint family values, spouse to take part in home worship'],
+  ['partner_expectations','What do you hope for in a partner\'s practice?','e.g. Same diet and daily practice, comfortable with temple visits'],
+  ['relocation','Are you willing to relocate, and where?','e.g. Willing to move within Europe or to Australia after marriage']
 ];
 const PRIV = ['members','private'];
 let user = null, me = null, sections = {}, privacy = {}, photoRows = [];
@@ -118,10 +124,10 @@ const $ = id => document.getElementById(id);
 const msg = t => $('msg').textContent = t;
 
 function renderPractice(){
-  $('practiceFields').innerHTML = PRACTICE.map(([k,q]) => `
+  $('practiceFields').innerHTML = PRACTICE.map(([k,q,ex]) => `
     <div class="box">
       <label>${q}</label>
-      <textarea id="p_${k}" rows="3">${sections[k]||''}</textarea>
+      <textarea id="p_${k}" rows="3" placeholder="${ex}">${sections[k]||''}</textarea>
       <label class="muted">Who can see this?</label>
       <select id="v_${k}">${PRIV.map(v=>`<option value="${v}" ${(privacy[k]||'members')===v?'selected':''}>${v==='members'?'Members':'Only me'}</option>`).join('')}</select>
     </div>`).join('');
@@ -159,7 +165,15 @@ function fill(){
   const m = me||{};
   ['display_name','birth_year','gender','country','city','tradition','diet','alcohol','education','occupation','marital_status'].forEach(k=>{ if($(k)) $(k).value = m[k]??''; });
   $('open_to_anywhere').checked = !!m.open_to_anywhere;
+  $('children_count').value = (sections.children?.ages||[]).length;
+  renderChildren(sections.children?.ages||[]);
 }
+function renderChildren(ages){
+  const n = Math.max(0, Math.min(10, +$('children_count').value||0));
+  $('childrenAges').innerHTML = Array.from({length:n}, (_,i) => `
+    <label>Child ${i+1}: age</label><input class="child_age" type="number" min="0" max="50" value="${ages[i]??''}">`).join('');
+}
+$('children_count').addEventListener('input', () => renderChildren([...document.querySelectorAll('.child_age')].map(e=>e.value)));
 async function saveProfile(){
   const payload = {
     id:user.id,
@@ -168,14 +182,17 @@ async function saveProfile(){
     tradition:$('tradition').value, diet:$('diet').value, alcohol:$('alcohol').value,
     education:$('education').value, occupation:$('occupation').value, marital_status:$('marital_status').value,
     open_to_anywhere:$('open_to_anywhere').checked,
-    sections: Object.fromEntries(PRACTICE.map(([k])=>[k,$('p_'+k).value])),
+    sections: { ...Object.fromEntries(PRACTICE.map(([k])=>[k,$('p_'+k).value])),
+                children: { count: document.querySelectorAll('.child_age').length, ages: [...document.querySelectorAll('.child_age')].map(e=>+e.value||null) } },
     privacy: Object.fromEntries(PRACTICE.map(([k])=>[k,$('v_'+k).value])),
     updated_at:new Date().toISOString()
   };
-  if(!payload.display_name || !payload.gender || !payload.country || !payload.city || !payload.birth_year) return msg('Please fill name, birth year, gender, country and city.');
+  const st = $('saveStatus');
+  if(!payload.display_name || !payload.gender || !payload.country || !payload.city || !payload.birth_year) return st.textContent = 'Please fill name, birth year, gender, country and city.';
+  st.textContent = 'Saving...';
   const { data, error } = await sb.from('profiles').upsert(payload).select().single();
-  if(error) return msg(error.message);
-  me = data; msg('Profile saved.');
+  if(error) return st.textContent = error.message;
+  me = data; st.textContent = 'Profile saved ✔';
 }
 async function uploadPhotos(){
   const files = [...$('photoFile').files];
@@ -185,20 +202,18 @@ async function uploadPhotos(){
     const path = `${user.id}/${crypto.randomUUID()}-${f.name.replace(/[^a-zA-Z0-9._-]/g,'_')}`;
     const { error: upErr } = await sb.storage.from('profile-photos').upload(path, f);
     if(upErr) return msg(upErr.message);
-    await sb.from('photos').insert({ profile_id:user.id, kind:$('photoKind').value, storage_path:path, position:photoRows.length });
+    await sb.from('photos').insert({ profile_id:user.id, kind:$('photoKind').value, storage_path:path, position:photoRows.length, visibility:$('photoVis').value });
     photoRows.push(path);
   }
-  $('photoFile').value=''; loadPhotos(); msg('Photos uploaded.');
+  $('photoFile').value=''; await loadPhotos(); $('saveStatus').textContent = `Uploaded. ${photoRows.length} of 20 photos now.`;
 }
 async function loadPhotos(){
   const { data } = await sb.from('photos').select('*').eq('profile_id', user.id).order('position');
   photoRows = (data||[]).map(r=>r.storage_path);
-  const out = [];
-  for(const r of data||[]){
-    const { data: s } = await sb.storage.from('profile-photos').createSignedUrl(r.storage_path, 3600);
-    out.push(`<img class="thumb" src="${s?.signedUrl||''}" alt="${r.kind}" title="${r.kind}">`);
-  }
-  $('photos').innerHTML = out.join('');
+  $('photoCount').textContent = `${photoRows.length} of 20 photos uploaded`;
+  $('photos').innerHTML = (data||[]).map((r,i) => `
+    <div class="card" style="margin:4px 0;padding:6px">${i+1}. ${r.storage_path.split('/').pop().slice(37)}
+    <span class="muted">· ${r.kind} · ${r.visibility}</span></div>`).join('') || '<p class="muted">No photos yet.</p>';
 }
 async function search(){
   const p = {
@@ -212,7 +227,7 @@ async function search(){
     <div class="card"><strong>${r.display_name}</strong> (${r.gender}, born ${r.birth_year})<br>
     ${r.city}, ${r.country} · ${r.tradition||''} · ${r.diet||''} · ${r.education||''}
     ${r.open_to_anywhere?'<br><span class="muted">Open to a spouse from another country</span>':''}</div>`).join('')
-    || '<p class="muted">No matches.</p>';
+    || '<p class="muted"><strong>No match found.</strong> Please refine the filters and search again.</p>';
 }
 const { data: s0 } = await sb.auth.getSession();
 if(s0.session){ user = s0.session.user; await afterLogin(); }
