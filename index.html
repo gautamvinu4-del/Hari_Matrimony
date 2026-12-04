@@ -34,7 +34,7 @@
   <input id="email" type="email" autocomplete="email">
   <button onclick="sendCode()">Send me a 6-digit code</button>
   <div id="codeArea" class="hidden">
-    <label>Code from your email</label>
+    <label>Or type the 6-digit code from the email, if one arrives</label>
     <input id="code" inputmode="numeric" maxlength="6">
     <button onclick="verifyCode()">Sign in</button>
   </div>
@@ -129,7 +129,7 @@ function renderPractice(){
 
 async function sendCode(){
   const { error } = await sb.auth.signInWithOtp({ email: $('email').value, options:{ shouldCreateUser:true } });
-  msg(error ? error.message : 'Code sent. Check your email.');
+  msg(error ? error.message : 'Check your email and tap the sign-in link. It brings you back here, signed in.');
   if(!error) $('codeArea').classList.remove('hidden');
 }
 async function verifyCode(){
